@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download KeePass
+        shell: pwsh
+        run: |
+          $version = "2.62"
+          $archive = Join-Path $env:RUNNER_TEMP "keepass.zip"
+          $extractPath = Join-Path $env:RUNNER_TEMP "keepass"
+          Invoke-WebRequest "https://keepass.info/file/keepass-$version.zip" -OutFile $archive
+          Expand-Archive $archive -DestinationPath $extractPath
+
+          $executable = Get-ChildItem $extractPath -Filter "KeePass.exe" -Recurse | Select-Object -First 1
+          if ($null -eq $executable) {
+            throw "KeePass.exe was not found in the downloaded archive."
+          }
+
+          $destination = [System.IO.Path]::GetFullPath((Join-Path $env:GITHUB_WORKSPACE "..\.."))
+          New-Item -ItemType Directory -Force $destination | Out-Null
+          Copy-Item (Join-Path $executable.DirectoryName "*") $destination -Recurse -Force
+
+      - name: Build plugin
+        shell: pwsh
+        run: |
+          msbuild .\RightClickMenuTypePassword.sln -m -p:Configuration=Release '-p:Platform=Any CPU' '-p:IntermediateOutputPath=obj\'
+          if ($LASTEXITCODE -ne 0) {
+            throw "MSBuild failed with exit code $LASTEXITCODE."
+          }
+
+          & .\build_plgx.ps1
+          if ($LASTEXITCODE -ne 0) {
+            throw "PLGX creation failed with exit code $LASTEXITCODE."
+          }
+
+          $output = Join-Path $env:GITHUB_WORKSPACE "dist"
+          New-Item -ItemType Directory -Force $output | Out-Null
+          Copy-Item .\bin\RightClickMenuTypePassword.dll $output
+
+          $plgx = Get-ChildItem $env:GITHUB_WORKSPACE -Filter "*.plgx" -Recurse | Select-Object -First 1
+          if ($null -eq $plgx) {
+            throw "PLGX package was not created."
+          }
+          Copy-Item $plgx.FullName $output
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RightClickMenuTypePassword
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: RightClickMenuTypePassword
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
