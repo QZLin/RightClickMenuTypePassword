@@ -54,7 +54,8 @@ jobs:
             throw "MSBuild failed with exit code $LASTEXITCODE."
           }
 
-          & .\build_plgx.ps1
+          $keepass = [System.IO.Path]::GetFullPath((Join-Path $env:GITHUB_WORKSPACE "..\..\KeePass.exe"))
+          & $keepass --plgx-create ([System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE))
           if ($LASTEXITCODE -ne 0) {
             throw "PLGX creation failed with exit code $LASTEXITCODE."
           }
