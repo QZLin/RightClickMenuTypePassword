@@ -17,19 +17,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download KeePass
+      - name: Download KeePass build
         shell: pwsh
         run: |
-          $version = "2.62"
-          $archive = Join-Path $env:RUNNER_TEMP "keepass.zip"
+          $versions = (Invoke-RestMethod "https://api.nuget.org/v3-flatcontainer/keepass/index.json").versions
+          $version = $versions |
+            Where-Object { $_ -match '^\d+(\.\d+){1,3}$' } |
+            Sort-Object { [version]$_ } |
+            Select-Object -Last 1
+          if ($null -eq $version) {
+            throw "No stable KeePass build was found on NuGet."
+          }
+
+          $archive = Join-Path $env:RUNNER_TEMP "keepass.$version.nupkg"
           $extractPath = Join-Path $env:RUNNER_TEMP "keepass"
-          Invoke-WebRequest "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$version/KeePass-$version.zip" -OutFile $archive -MaximumRedirection 10
-          $archiveInfo = Get-Item $archive
-          Write-Host "Downloaded archive size: $($archiveInfo.Length) bytes"
-          Write-Host "Archive header: $([System.BitConverter]::ToString([System.IO.File]::ReadAllBytes($archive)[0..7]))"
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/keepass/$version/keepass.$version.nupkg" -OutFile $archive
           Expand-Archive $archive -DestinationPath $extractPath
 
-          $executable = Get-ChildItem $extractPath -Filter "KeePass.exe" -Recurse | Select-Object -First 1
+          $executable = Get-ChildItem $extractPath -Filter "KeePass.exe" -Recurse |
+            Select-Object -First 1
           if ($null -eq $executable) {
             throw "KeePass.exe was not found in the downloaded archive."
           }
