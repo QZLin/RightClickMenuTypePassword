@@ -54,21 +54,9 @@ jobs:
             throw "MSBuild failed with exit code $LASTEXITCODE."
           }
 
-          $keepass = [System.IO.Path]::GetFullPath((Join-Path $env:GITHUB_WORKSPACE "..\..\KeePass.exe"))
-          & $keepass --plgx-create ([System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE))
-          if ($LASTEXITCODE -ne 0) {
-            throw "PLGX creation failed with exit code $LASTEXITCODE."
-          }
-
           $output = Join-Path $env:GITHUB_WORKSPACE "dist"
           New-Item -ItemType Directory -Force $output | Out-Null
           Copy-Item .\bin\RightClickMenuTypePassword.dll $output
-
-          $plgx = "${env:GITHUB_WORKSPACE}.plgx"
-          if (-not (Test-Path $plgx)) {
-            throw "PLGX package was not created."
-          }
-          Copy-Item $plgx $output
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
