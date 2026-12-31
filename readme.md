@@ -8,5 +8,5 @@ If the plugin is installed correctly, you can find an option at the right-click-
 
 ## Builds and releases
 
-Every push builds the plugin and publishes its DLL as a GitHub Actions artifact. Pushing a tag also creates a GitHub release with the DLL attached.
+Every push builds the plugin and publishes its DLL and PLGX package as a GitHub Actions artifact. Pushing a tag also creates a GitHub release with both files attached.
 
