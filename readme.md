@@ -1,6 +1,6 @@
 # RightClickMenuTypePassword
 
-> A keepass plugin that add type password function to Right-Click-Menu
+> A KeePass plugin that adds a "Type Password" option to the entry context menu.
 
 ## Usage
 
