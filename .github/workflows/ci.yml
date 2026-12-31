@@ -23,7 +23,7 @@ jobs:
           $version = "2.62"
           $archive = Join-Path $env:RUNNER_TEMP "keepass.zip"
           $extractPath = Join-Path $env:RUNNER_TEMP "keepass"
-          Invoke-WebRequest "https://sourceforge.net/projects/keepass/files/KeePass%202.x/$version/KeePass-$version.zip/download" -OutFile $archive
+          Invoke-WebRequest "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/$version/KeePass-$version.zip" -OutFile $archive -MaximumRedirection 10
           Expand-Archive $archive -DestinationPath $extractPath
 
           $executable = Get-ChildItem $extractPath -Filter "KeePass.exe" -Recurse | Select-Object -First 1
