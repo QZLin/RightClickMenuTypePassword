@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 using KeePass.Plugins;
 using KeePass.Util;
@@ -21,12 +24,32 @@ namespace RightClickMenuTypePassword
             // Provide a menu item for the main location(s)
             if (t == PluginMenuType.Entry)
             {
-                ToolStripMenuItem tsmi = new ToolStripMenuItem { Text = "Type Password" };
+                ToolStripMenuItem tsmi = new ToolStripMenuItem
+                {
+                    Text = "Type Password",
+                    Image = EntryIcon
+                };
                 tsmi.Click += OnEntryTypePassword;
                 return tsmi;
             }
 
             return null; // No menu items in other locations
+        }
+
+        private static readonly Image EntryIcon = LoadEntryIcon();
+
+        private static Image LoadEntryIcon()
+        {
+            const string resourceName = "RightClickMenuTypePassword.Resources.icon.png";
+            Assembly assembly = typeof(RightClickMenuTypePasswordExt).Assembly;
+            using (Stream stream = assembly.GetManifestResourceStream(resourceName))
+            {
+                if (stream == null)
+                    throw new InvalidOperationException("The embedded menu icon resource is missing.");
+
+                using (Image image = Image.FromStream(stream))
+                    return new Bitmap(image);
+            }
         }
 
         /*private void OnOptionsClicked(object sender, EventArgs e)
